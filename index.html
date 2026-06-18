@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groundwater Flow - Educational Game</title>
+<style>
+  :root {
+    --primary: #2196F3;
+    --secondary: #4CAF50;
+    --accent: #FF9800;
+    --danger: #F44336;
+    --purple: #9C27B0;
+    --teal: #009688;
+    --bg: #E3F2FD;
+    --card: #ffffff;
+    --text: #1A237E;
+    --shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #E3F2FD 0%, #B3E5FC 50%, #E8F5E9 100%);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ===== REGISTRATION SCREEN ===== */
+  #regScreen {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #1565C0, #0D47A1, #1976D2);
+  }
+  .reg-box {
+    background: white;
+    border-radius: 24px;
+    padding: 40px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: slideUp 0.6s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .reg-title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .reg-subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 14px;
+  }
+  .reg-icon {
+    text-align: center;
+    font-size: 60px;
+    margin-bottom: 16px;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)}
+  }
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #333;
+    font-size: 14px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 16px;
+    transition: border-color 0.3s;
+    outline: none;
+  }
+  .form-group input:focus { border-color: var(--primary); }
+  .form-group input.valid { border-color: var(--secondary); }
+  .btn-start {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #4CAF50, #2E7D32);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+  .btn-start:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-start:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(76,175,80,0.4);
+  }
+
+  /* ===== MAIN GAME LAYOUT ===== */
+  #gameScreen {
+    flex-direction: row;
+    min-height: 100vh;
+  }
+  .tree-sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: linear-gradient(180deg, #1B5E20, #2E7D32, #388E3C);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .tree-sidebar::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 100%;
+    background: radial-gradient(ellipse at 50% 20%, rgba(255,255,255,0.1), transparent 60%);
+  }
+  .tree-title {
+    color: #A5D6A7;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    text-align: center;
+    z-index: 1;
+  }
+  #treeCanvas {
+    width: 240px;
+    height: 280px;
+    z-index: 1;
+    border-radius: 12px;
+  }
+  .tree-stage-name {
+    color: #FFEB3B;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 8px;
+    z-index: 1;
+    text-shadow: 0 0 10px rgba(255,235,59,0.5);
+  }
+  .tree-progress-bar {
+    width: 220px;
+    height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    margin-top: 10px;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .tree-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #FFEB3B, #FF9800);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+  .stats-panel {
+    width: 100%;
+    margin-top: 16px;
+    z-index: 1;
+    color: white;
+    font-size: 12px;
+  }
+  .stat-item {
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .stat-val { color: #FFEB3B; font-weight: bold; }
+
+  /* ===== MAIN CONTENT AREA ===== */
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .top-bar {
+    background: linear-gradient(135deg, #1565C0, #0D47A1);
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+  .top-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: 1;
+    font-size: 12px;
+  }
+  .top-info-item {
+    background: rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .top-info-item span { color: #FFD54F; font-weight: bold; }
+  .score-note {
+    font-size: 10px;
+    color: #B3E5FC;
+    text-align: right;
+    padding: 2px 10px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    width: 100%;
+  }
+
+  /* ===== SECTION CONTENT ===== */
+  .section-wrapper {
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .section-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .section-header h2 {
+    font-size: 26px;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+  .section-header p { color: #666; font-size: 14px; }
+  .question-card {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 720px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.4s ease;
+    position: relative;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .q-counter {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 10px;
+  }
+  .q-progress {
+    width: 100%;
+    height: 6px;
+    background: #e0e0e0;
+    border-radius: 3px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .q-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2196F3, #4CAF50);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .question-text {
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .option-btn {
+    padding: 14px 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 14px;
+    background: white;
+    cursor: pointer;
+    font-size: 15px;
+    text-align: left;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #E3F2FD;
+    transform: translateX(4px);
+  }
+  .option-btn.correct {
+    border-color: #4CAF50;
+    background: #E8F5E9;
+    color: #1B5E20;
+  }
+  .option-btn.incorrect {
+    border-color: #F44336;
+    background: #FFEBEE;
+    color: #B71C1C;
+  }
+  .option-btn:disabled { cursor: not-allowed; }
+  .option-letter {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .feedback-box {
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    font-size: 14px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback-box.correct { background: #E8F5E9; color: #1B5E20; border-left: 4px solid #4CAF50; }
+  .feedback-box.incorrect { background: #FFEBEE; color: #B71C1C; border-left: 4px solid #F44336; }
+  .btn-next {
+    display: none;
+    padding: 14px 32px;
+    background: linear-gradient(135deg, #2196F3, #1565C0);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    width: 100%;
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(33,150,243,0.4); }
+
+  /* ===== TRUE/FALSE ===== */
+  .tf-grid {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .tf-btn {
+    flex: 1;
+    padding: 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 16px;
+    background: white;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: bold;
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .tf-btn:hover:not(:disabled) { transform: scale(1.03); }
+  .tf-btn.true-btn:hover:not(:disabled) { border-color: #4CAF50; background: #E8F5E9; }
+  .tf-btn.false-btn:hover:not(:disabled) { border-color: #F44336; background: #FFEBEE; }
+  .tf-btn.correct { border-color: #4CAF50; background: #E8F5E9; color: #1B5E20; }
+  .tf-btn.incorrect { border-color: #F44336; background: #FFEBEE; color: #B71C1C; }
+
+  /* ===== MATCHING ===== */
+  .matching-container {
+    display: flex;
+    gap: 60px;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    max-width: 800px;
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .matching-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .match-item {
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+    text-align: center;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .match-item:hover { border-color: var(--primary); background: #E3F2FD; }
+  .match-item.selected { border-color: var(--accent); background: #FFF3E0; transform: scale(1.03); }
+  .match-item.matched { border-color: #4CAF50; background: #E8F5E9; cursor: default; }
+  .match-item.wrong { border-color: #F44336; background: #FFEBEE; animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}
+  }
+  #matchSvg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .match-attempts { text-align: center; color: #666; font-size: 14px; margin-bottom: 10px; }
+  .match-attempts span { color: var(--danger); font-weight: bold; }
+
+  /* ===== MEMORY GAME ===== */
+  .memory-info {
+    background: #FFF9C4;
+    border: 2px solid #F9A825;
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #E65100;
+    font-weight: 600;
+    max-width: 720px;
+    width: 100%;
+  }
+  .memory-stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mem-stat {
+    background: white;
+    border-radius: 12px;
+    padding: 10px 20px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    min-width: 100px;
+  }
+  .mem-stat-val { font-size: 22px; font-weight: bold; color: var(--primary); }
+  .mem-stat-label { font-size: 11px; color: #999; }
+  .memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    max-width: 500px;
+    width: 100%;
+  }
+  .mem-card {
+    aspect-ratio: 1;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+    border-radius: 12px;
+  }
+  .mem-card.flipped { transform: rotateY(180deg); }
+  .mem-card.matched { transform: rotateY(180deg); cursor: default; }
+  .card-face {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px;
+    line-height: 1.3;
+  }
+  .card-back {
+    background: linear-gradient(135deg, #1565C0, #0D47A1);
+    color: white;
+    font-size: 24px;
+  }
+  .card-front {
+    background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+    color: #1B5E20;
+    transform: rotateY(180deg);
+    border: 2px solid #4CAF50;
+  }
+  .mem-card.matched .card-front {
+    background: linear-gradient(135deg, #FFF9C4, #FFECB3);
+    border-color: #FF9800;
+    color: #E65100;
+  }
+
+  /* ===== NOTES PANEL ===== */
+  .notes-toggle-btn {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+    color: white;
+    border: none;
+    border-radius: 12px 0 0 12px;
+    padding: 16px 10px;
+    cursor: pointer;
+    font-size: 20px;
+    z-index: 500;
+    box-shadow: -4px 0 16px rgba(156,39,176,0.3);
+    writing-mode: vertical-rl;
+    letter-spacing: 2px;
+    font-weight: bold;
+    font-size: 12px;
+  }
+  .notes-panel {
+    position: fixed;
+    right: -400px;
+    top: 0;
+    width: 380px;
+    height: 100vh;
+    background: white;
+    box-shadow: -8px 0 30px rgba(0,0,0,0.2);
+    z-index: 1000;
+    transition: right 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px 0 0 16px;
+  }
+  .notes-panel.open { right: 0; }
+  .notes-header {
+    background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+    color: white;
+    padding: 16px;
+    border-radius: 16px 0 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .notes-header h3 { font-size: 16px; }
+  .notes-close {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .notes-search {
+    padding: 12px;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .notes-search input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+  .notes-search input:focus { border-color: #9C27B0; }
+  .notes-reminder {
+    background: #F3E5F5;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: #7B1FA2;
+    font-style: italic;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .notes-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .notes-content h3 {
+    color: #1565C0;
+    font-size: 15px;
+    margin: 16px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #E3F2FD;
+  }
+  .notes-content h4 { color: #7B1FA2; font-size: 13px; margin: 12px 0 4px; }
+  .notes-content ul { padding-left: 20px; margin-bottom: 8px; }
+  .notes-content li { margin-bottom: 4px; }
+  .notes-content .highlight { background: #FFF9C4; border-radius: 3px; padding: 0 2px; }
+  .notes-content strong { color: #1565C0; }
+  mark { background: #FFEB3B; border-radius: 2px; }
+
+  /* ===== RESULTS SCREEN ===== */
+  #resultsScreen {
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #E8F5E9, #E3F2FD);
+    justify-content: flex-start;
+  }
+  .results-card {
+    background: white;
+    border-radius: 24px;
+    padding: 40px;
+    max-width: 700px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    margin: 20px 0;
+    animation: slideUp 0.6s ease;
+  }
+  .results-title {
+    text-align: center;
+    font-size: 30px;
+    font-weight: bold;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 20px auto;
+    font-size: 36px;
+    font-weight: bold;
+    color: white;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  }
+  .score-circle small { font-size: 14px; opacity: 0.9; }
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .result-item {
+    background: #F5F5F5;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  .result-item .label { color: #666; }
+  .result-item .value { font-weight: bold; color: var(--primary); }
+  .btn-action {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #2196F3, #1565C0); color: white; }
+  .btn-success { background: linear-gradient(135deg, #4CAF50, #2E7D32); color: white; }
+  .btn-action:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+
+  /* ===== CERTIFICATE ===== */
+  #certScreen {
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #FFF8E1, #FFFDE7);
+    justify-content: flex-start;
+  }
+  .certificate {
+    background: white;
+    border: 8px double #FFD700;
+    border-radius: 12px;
+    padding: 50px;
+    max-width: 750px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    text-align: center;
+    position: relative;
+    animation: certAppear 0.8s ease;
+  }
+  @keyframes certAppear {
+    from { transform: scale(0.8) rotate(-2deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .cert-header { font-size: 13px; color: #888; text-transform: uppercase; letter-spacing: 3px; }
+  .cert-title { font-size: 38px; font-weight: bold; color: #B8860B; margin: 16px 0; }
+  .cert-subtitle { font-size: 18px; color: #555; margin-bottom: 24px; }
+  .cert-name { font-size: 32px; font-weight: bold; color: var(--primary); margin: 10px 0; border-bottom: 3px solid #FFD700; display: inline-block; padding-bottom: 6px; }
+  .cert-desc { font-size: 15px; color: #444; margin: 16px 0; line-height: 1.8; }
+  .cert-details { display: flex; justify-content: space-around; flex-wrap: wrap; margin: 24px 0; gap: 16px; }
+  .cert-detail { text-align: center; }
+  .cert-detail .val { font-size: 22px; font-weight: bold; color: #B8860B; }
+  .cert-detail .lbl { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+  .cert-signatures { display: flex; justify-content: space-around; margin-top: 40px; }
+  .cert-sig { text-align: center; width: 160px; }
+  .cert-sig-line { border-top: 2px solid #333; margin: 8px 0; }
+  .cert-sig-label { font-size: 12px; color: #666; }
+  .cert-seal {
+    width: 80px; height: 80px;
+    border: 4px solid #FFD700;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto;
+    background: radial-gradient(circle, #FFF9C4, #FFF8E1);
+    box-shadow: 0 0 20px rgba(255,215,0,0.4);
+  }
+  .corner-dec {
+    position: absolute;
+    font-size: 28px;
+    opacity: 0.4;
+  }
+  .corner-dec.tl { top: 10px; left: 10px; }
+  .corner-dec.tr { top: 10px; right: 10px; }
+  .corner-dec.bl { bottom: 10px; left: 10px; }
+  .corner-dec.br { bottom: 10px; right: 10px; }
+
+  /* ===== CONFETTI ===== */
+  #confettiCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ===== SECTION COMPLETE ===== */
+  .section-complete {
+    text-align: center;
+    padding: 40px;
+    animation: slideUp 0.5s ease;
+  }
+  .complete-icon { font-size: 80px; margin-bottom: 16px; }
+  .complete-title { font-size: 28px; font-weight: bold; color: var(--secondary); margin-bottom: 12px; }
+  .complete-msg { color: #555; font-size: 16px; margin-bottom: 24px; }
+
+  /* ===== FAIL SCREEN ===== */
+  .fail-screen {
+    text-align: center;
+    padding: 40px;
+    animation: slideUp 0.5s ease;
+  }
+  .fail-icon { font-size: 80px; margin-bottom: 16px; }
+  .fail-title { font-size: 28px; font-weight: bold; color: var(--danger); margin-bottom: 12px; }
+  .fail-msg { color: #555; font-size: 16px; margin-bottom: 24px; line-height: 1.6; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .tree-sidebar { width: 200px; min-width: 200px; }
+    #treeCanvas { width: 170px; height: 200px; }
+    .results-grid { grid-template-columns: 1fr; }
+    .matching-container { flex-direction: column; gap: 20px; }
+    .memory-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .top-info { gap: 6px; }
+    .cert-title { font-size: 26px; }
+    .cert-name { font-size: 24px; }
+  }
+  @media (max-width: 560px) {
+    #gameScreen { flex-direction: column; }
+    .tree-sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; height: auto; padding: 10px; min-width: unset; }
+    #treeCanvas { width: 120px; height: 140px; }
+  }
+
+  .glow-pulse {
+    animation: glowPulse 1.5s infinite;
+  }
+  @keyframes glowPulse {
+    0%,100% { filter: drop-shadow(0 0 5px #FFD700); }
+    50% { filter: drop-shadow(0 0 20px #FFD700) drop-shadow(0 0 40px #FF9800); }
+  }
+
+  .rating-badge {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 16px;
+    margin: 10px auto;
+  }
+  .rating-gold { background: linear-gradient(135deg, #FFD700, #FFA000); color: white; }
+  .rating-silver { background: linear-gradient(135deg, #9E9E9E, #616161); color: white; }
+  .rating-bronze { background: linear-gradient(135deg, #CD7F32, #8D4E27); color: white; }
+</style>
+</head>
+<body>
+
+<!-- CONFETTI CANVAS -->
+<canvas id="confettiCanvas"></canvas>
+
+<!-- NOTES PANEL -->
+<button class="notes-toggle-btn" id="notesToggleBtn" style="display:none" onclick="toggleNotes()">📖 Study Notes</button>
+<div class="notes-panel" id="notesPanel">
+  <div class="notes-header">
+    <h3>📚 Study Notes – Groundwater Flow</h3>
+    <button class="notes-close" onclick="toggleNotes()">✕ Close</button>
+  </div>
+  <div class="notes-search">
+    <input type="text" id="notesSearchInput" placeholder="🔍 Search notes..." oninput="searchNotes(this.value)">
+  </div>
+  <div class="notes-reminder">
+    💡 "Use these notes to help you answer — but try to remember on your own first!"
+  </div>
+  <div class="notes-content" id="notesContent">
+    <h3>🔑 Key Idea</h3>
+    <ul><li><strong>Gravity</strong> drives the movement of water through Earth's systems, including groundwater flow. Water naturally moves from <strong>higher elevation to lower elevation</strong>.</li></ul>
+
+    <h3>💧 What Groundwater Is</h3>
+    <ul>
+      <li>Groundwater is water stored <strong>beneath Earth's surface</strong> in spaces between soil and rock.</li>
+      <li>Groundwater depth varies:<ul>
+        <li>In some places it is <strong>close to the surface</strong>, helping keep soil wet.</li>
+        <li>In dry regions (e.g., deserts), it can be <strong>hundreds of meters below the ground</strong>.</li>
+      </ul></li>
+    </ul>
+
+    <h3>🌊 How Groundwater Moves</h3>
+    <ul>
+      <li>Groundwater generally flows <strong>from higher to lower elevations</strong>.</li>
+      <li>Eventually flows toward the <strong>ocean</strong>.</li>
+      <li>In low-lying areas, groundwater may seep out into <strong>streams, lakes, and wetlands</strong>.</li>
+    </ul>
+
+    <h3>🌴 Groundwater and Oases</h3>
+    <ul>
+      <li><strong>Oases</strong> form when underground water rises close to the surface.</li>
+      <li>Creates <strong>springs</strong> in dry areas, allowing plants to grow.</li>
+      <li>Important water resource in <strong>arid environments</strong>.</li>
+    </ul>
+
+    <h3>🔄 Groundwater & Surface Water Connection</h3>
+    <ul>
+      <li>Groundwater can become surface water by <strong>seeping into rivers, lakes, wetlands</strong>.</li>
+      <li>Surface water can become groundwater when it <strong>seeps into the ground</strong>.</li>
+    </ul>
+
+    <h3>💦 Groundwater Recharge</h3>
+    <ul>
+      <li>Replenished by <strong>infiltration</strong> (water seeping into the ground).</li>
+      <li><strong>Natural soil & vegetation</strong> → more infiltration → more recharge.</li>
+      <li><strong>Pavement (roads/buildings)</strong> → less infiltration → more runoff → less recharge.</li>
+    </ul>
+
+    <h3>☁️ Effects of Climate & Human Use</h3>
+    <ul>
+      <li>Little rainfall → groundwater levels <strong>decrease</strong>.</li>
+      <li>Oasis drying up → groundwater levels have <strong>dropped</strong>.</li>
+      <li>Less water in stream → less infiltration → lower groundwater → less seeps into stream.</li>
+    </ul>
+
+    <h3>🇦🇪 Importance in Desert Regions (UAE)</h3>
+    <ul><li>Groundwater is a <strong>key source of usable water</strong> because surface water is limited.</li></ul>
+
+    <h3>⚠️ Long-Term Impact of Overuse</h3>
+    <ul>
+      <li>Pumping groundwater faster than recharge → <strong>levels decrease</strong>.</li>
+      <li>Springs, oases, groundwater-fed streams may <strong>weaken or dry up</strong>.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- REGISTRATION SCREEN -->
+<div id="regScreen" class="screen active">
+  <div class="reg-box">
+    <div class="reg-icon">💧</div>
+    <div class="reg-title">Groundwater Flow</div>
+    <div class="reg-subtitle">An Interactive Educational Game about Earth's Water Systems</div>
+    <div class="form-group">
+      <label>👤 Full Name *</label>
+      <input type="text" id="regName" placeholder="Enter your full name" oninput="checkReg()">
+    </div>
+    <div class="form-group">
+      <label>👨‍🏫 Teacher Name *</label>
+      <input type="text" id="regTeacher" placeholder="Enter your teacher's name" oninput="checkReg()">
+    </div>
+    <div class="form-group">
+      <label>🏫 School Name *</label>
+      <input type="text" id="regSchool" placeholder="Enter your school name" oninput="checkReg()">
+    </div>
+    <button class="btn-start" id="btnStart" disabled onclick="startGame()">🌱 Start Learning Adventure!</button>
+  </div>
+</div>
+
+<!-- MAIN GAME SCREEN -->
+<div id="gameScreen" class="screen">
+  <!-- TREE SIDEBAR -->
+  <div class="tree-sidebar">
+    <div class="tree-title">🌳 Tree Growth Tracker</div>
+    <canvas id="treeCanvas" width="240" height="280"></canvas>
+    <div class="tree-stage-name" id="treeStageName">🌱 Seed</div>
+    <div class="tree-progress-bar">
+      <div class="tree-progress-fill" id="treeProgressFill" style="width:0%"></div>
+    </div>
+    <div class="stats-panel">
+      <div class="stat-item"><span>Section</span><span class="stat-val" id="sideSection">MCQ</span></div>
+      <div class="stat-item"><span>Score</span><span class="stat-val" id="sideScore">0%</span></div>
+      <div class="stat-item"><span>Graded Q's</span><span class="stat-val" id="sideGraded">0/16</span></div>
+      <div class="stat-item"><span>Notes Used</span><span class="stat-val" id="sideNotes">0</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="top-info">
+        <div class="top-info-item">👤 <span id="topName">-</span></div>
+        <div class="top-info-item">👨‍🏫 <span id="topTeacher">-</span></div>
+        <div class="top-info-item">🏫 <span id="topSchool">-</span></div>
+        <div class="top-info-item">📚 Section: <span id="topSection">MCQ</span></div>
+        <div class="top-info-item">📊 Score: <span id="topScore">0%</span></div>
+        <div class="top-info-item">✅ <span id="topGraded">0/16</span></div>
+        <div class="top-info-item">📅 <span id="topDate">-</span></div>
+        <div class="top-info-item">⏰ <span id="topTime">-</span></div>
+        <div class="top-info-item">📖 Notes: <span id="topNotes">0</span>x</div>
+      </div>
+      <div class="score-note">Score based on MCQ + True/False + Matching only</div>
+    </div>
+
+    <!-- SECTION WRAPPER -->
+    <div class="section-wrapper" id="sectionWrapper">
+      <!-- Content injected here -->
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="resultsScreen" class="screen">
+  <div class="results-card">
+    <div class="results-title">📊 Final Results</div>
+    <div id="resultsContent"></div>
+  </div>
+</div>
+
+<!-- CERTIFICATE SCREEN -->
+<div id="certScreen" class="screen">
+  <div class="certificate" id="certificate">
+    <div class="corner-dec tl">🌿</div>
+    <div class="corner-dec tr">🌿</div>
+    <div class="corner-dec bl">💧</div>
+    <div class="corner-dec br">💧</div>
+    <div class="cert-header">Certificate of Achievement</div>
+    <div class="cert-seal">🎓</div>
+    <div class="cert-title">🎓 Certificate of Successful Completion</div>
+    <div class="cert-subtitle">This is to certify that</div>
+    <div class="cert-name" id="certName">Student Name</div>
+    <div class="cert-desc">
+      has successfully completed the interactive educational game<br>
+      <strong>"Groundwater Flow: Gravity & Earth's Water Systems"</strong><br>
+      demonstrating excellent understanding of groundwater concepts, water cycles, and Earth's systems.
+    </div>
+    <div class="cert-details">
+      <div class="cert-detail">
+        <div class="val" id="certScore">-</div>
+        <div class="lbl">Final Score</div>
+      </div>
+      <div class="cert-detail">
+        <div class="val" id="certDate">-</div>
+        <div class="lbl">Date</div>
+      </div>
+      <div class="cert-detail">
+        <div class="val" id="certSchoolVal">-</div>
+        <div class="lbl">School</div>
+      </div>
+    </div>
+    <div class="cert-signatures">
+      <div class="cert-sig">
+        <div class="cert-sig-line"></div>
+        <div class="cert-sig-label" id="certTeacher">Teacher</div>
+      </div>
+      <div class="cert-sig">
+        <div class="cert-sig-line"></div>
+        <div class="cert-sig-label">Educational Game Director</div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:20px;">
+    <button class="btn-action btn-primary" onclick="window.print()">🖨️ Print Certificate</button>
+    <button class="btn-action btn-success" onclick="downloadCert()">⬇️ Download as PDF</button>
+    <button class="btn-action" style="background:#666;color:white" onclick="resetToStart()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+// ==================== GAME STATE ====================
+let state = {
+  studentName: '',
+  teacherName: '',
+  schoolName: '',
+  section: 'mcq', // mcq, tf, matching, memory, results, cert
+  mcqScore: 0,
+  tfScore: 0,
+  matchScore: 0,
+  matchIncorrect: 0,
+  memMoves: 0,
+  memPairs: 0,
+  notesOpened: 0,
+  notesOpen: false,
+  treeStage: 0,
+  treeProgress: 0, // 0-100
+  startTime: null,
+  completionDate: '',
+  completionTime: '',
+  memCompleted: false,
+  mcqAnswers: [],
+  tfAnswers: [],
+  currentQ: 0,
+  currentMcqSet: [],
+  currentTfSet: [],
+  matchAttempts: 0,
+  matchCorrectPairs: 0,
+  totalMatchPairs: 6,
+};
+
+const TREE_STAGES = [
+  { name: '🌱 Seed', progress: 0 },
+  { name: '🌿 Sprout', progress: 13 },
+  { name: '🌱 Seedling', progress: 25 },
+  { name: '🌳 Young Plant', progress: 37 },
+  { name: '🌲 Small Sapling', progress: 50 },
+  { name: '🎋 Tall Sapling', progress: 62 },
+  { name: '🌳 Small Tree', progress: 75 },
+  { name: '🍎 Full Tree with Fruits!', progress: 100 },
+];
+
+// ==================== MCQ QUESTIONS ====================
+const ALL_MCQ = [
+  {
+    q: "What is the main force that drives groundwater flow?",
+    opts: ["Wind", "Gravity", "Temperature", "Pressure"],
+    ans: 1
+  },
+  {
+    q: "In which direction does groundwater generally flow?",
+    opts: ["From low to high elevation", "From high to low elevation", "Horizontally in all directions", "Upward toward the surface only"],
+    ans: 1
+  },
+  {
+    q: "What is groundwater?",
+    opts: ["Water in rivers and lakes", "Water in clouds", "Water stored beneath Earth's surface in soil and rock spaces", "Water that evaporates from oceans"],
+    ans: 2
+  },
+  {
+    q: "How deep can groundwater be in desert regions?",
+    opts: ["Only a few centimeters", "About 1–2 meters", "Hundreds of meters below the ground", "It cannot exist in deserts"],
+    ans: 2
+  },
+  {
+    q: "Which of these is a way groundwater becomes surface water?",
+    opts: ["Evaporation from soil", "Seeping out into streams, lakes, or wetlands", "Being pumped into the sky", "Freezing into ice"],
+    ans: 1
+  },
+  {
+    q: "What helps form an oasis in a desert?",
+    opts: ["Heavy rainfall every day", "Underground water rising close to the surface", "Strong desert winds", "High temperatures"],
+    ans: 1
+  },
+  {
+    q: "What happens to groundwater recharge when an area has a lot of pavement?",
+    opts: ["More water seeps into the ground", "Recharge increases", "Less infiltration, so less recharge", "No change occurs"],
+    ans: 2
+  },
+  {
+    q: "Why is groundwater especially important in the UAE?",
+    opts: ["Because the UAE has many rivers", "Because surface water is limited and groundwater is a key water source", "Because the UAE gets a lot of rainfall", "Because groundwater is used only for industry"],
+    ans: 1
+  },
+  {
+    q: "What happens if a community pumps groundwater faster than it is replenished?",
+    opts: ["Groundwater levels rise", "Nothing changes", "Groundwater levels decrease and springs may dry up", "New underground rivers form"],
+    ans: 2
+  },
+  {
+    q: "If a stream has less water than usual, what could be a groundwater-related cause?",
+    opts: ["More water is evaporating from the stream", "Less infiltration leads to lower groundwater levels, so less seeps into the stream", "The stream is flowing faster", "Groundwater levels have risen"],
+    ans: 1
+  },
+  {
+    q: "What is infiltration in the context of groundwater?",
+    opts: ["Water moving along the surface as runoff", "Water evaporating from lakes", "Water seeping into the ground to recharge groundwater", "Water being pumped from underground"],
+    ans: 2
+  },
+  {
+    q: "Where does groundwater eventually flow toward?",
+    opts: ["The atmosphere", "Mountain peaks", "The ocean", "Underground caves only"],
+    ans: 2
+  },
+  {
+    q: "Natural soil and vegetation affect groundwater recharge by:",
+    opts: ["Reducing infiltration and increasing runoff", "Allowing more infiltration and increasing groundwater recharge", "Blocking all water from entering the ground", "Having no effect on water movement"],
+    ans: 1
+  },
+  {
+    q: "If an oasis dries up over time, what is the most likely explanation?",
+    opts: ["The desert has moved to a different location", "Groundwater levels have dropped so less water reaches the surface", "The plants used too much sunlight", "The oasis was never connected to groundwater"],
+    ans: 1
+  },
+  {
+    q: "How are groundwater and surface water related?",
+    opts: ["They are completely separate and never interact", "Groundwater can become surface water and surface water can become groundwater", "Only surface water can become groundwater", "Only groundwater can become surface water"],
+    ans: 1
+  },
+];
+
+const ALL_TF = [
+  { q: "Gravity drives the movement of groundwater from higher elevations to lower elevations.", ans: true },
+  { q: "Groundwater always stays the same depth everywhere on Earth.", ans: false },
+  { q: "Pavement and buildings help increase groundwater recharge by reducing runoff.", ans: false },
+  { q: "Oases in deserts can form when underground water rises close to the surface.", ans: true },
+  { q: "If an area receives little rainfall for many years, groundwater levels can decrease.", ans: true },
+  { q: "Groundwater and surface water are completely independent and never interact.", ans: false },
+  { q: "Natural soil and vegetation allow more water to infiltrate and recharge groundwater.", ans: true },
+  { q: "Groundwater eventually flows toward the ocean.", ans: true },
+  { q: "Pumping groundwater faster than it is replenished has no long-term effects.", ans: false },
+  { q: "In the UAE, groundwater is especially important because surface water is limited.", ans: true },
+];
+
+const MATCHING_PAIRS = [
+  { term: "Gravity", def: "Main force driving groundwater flow" },
+  { term: "Infiltration", def: "Water seeping into the ground" },
+  { term: "Oasis", def: "Fertile desert area fed by underground water" },
+  { term: "Recharge", def: "Replenishment of groundwater supply" },
+  { term: "Runoff", def: "Water flowing over pavement instead of seeping in" },
+  { term: "Groundwater", def: "Water stored beneath Earth's surface" },
+];
+
+const MEMORY_PAIRS = [
+  { a: "Gravity", b: "Moves water downhill" },
+  { a: "Groundwater", b: "Below Earth's surface" },
+  { a: "Oasis", b: "Desert water spring" },
+  { a: "Infiltration", b: "Water enters ground" },
+  { a: "Recharge", b: "Refills groundwater" },
+  { a: "Runoff", b: "Water over pavement" },
+  { a: "Wetlands", b: "Groundwater seeps out" },
+  { a: "UAE Desert", b: "Key groundwater user" },
+];
+
+// ==================== AUDIO ====================
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq, type, duration, vol = 0.3, delay = 0) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration);
+  } catch(e) {}
+}
+function playCorrect() {
+  playTone(523, 'sine', 0.15, 0.3);
+  playTone(659, 'sine', 0.15, 0.3, 0.15);
+  playTone(784, 'sine', 0.3, 0.3, 0.3);
+}
+function playIncorrect() {
+  playTone(300, 'sawtooth', 0.15, 0.2);
+  playTone(200, 'sawtooth', 0.3, 0.2, 0.15);
+}
+function playSectionComplete() {
+  [523,659,784,1047].forEach((f,i) => playTone(f,'sine',0.3,0.3,i*0.15));
+}
+function playAchievement() {
+  [523,659,784,1047,1319].forEach((f,i) => playTone(f,'sine',0.4,0.4,i*0.1));
+}
+function playCertificate() {
+  [392,523,659,784,1047,1319].forEach((f,i) => playTone(f,'sine',0.5,0.5,i*0.12));
+}
+function playMemFlip() { playTone(440,'sine',0.1,0.15); }
+function playMemMatch() {
+  playTone(659,'sine',0.15,0.3);
+  playTone(784,'sine',0.2,0.3,0.15);
+}
+
+// ==================== TREE DRAWING ====================
+let treeAnimFrame = null;
+let currentTreeStage = 0;
+let targetTreeStage = 0;
+let treeAnimProgress = 1;
+
+function drawTree(stage, progress = 1) {
+  const canvas = document.getElementById('treeCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Sky background
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#87CEEB');
+  skyGrad.addColorStop(0.7, '#B0E0E6');
+  skyGrad.addColorStop(0.7, '#8B6914');
+  skyGrad.addColorStop(1, '#6B4F12');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Ground
+  const groundY = H * 0.78;
+  const groundGrad = ctx.createLinearGradient(0, groundY, 0, H);
+  groundGrad.addColorStop(0, '#5D8A3C');
+  groundGrad.addColorStop(0.2, '#4A7A2E');
+  groundGrad.addColorStop(1, '#3A6020');
+  ctx.fillStyle = groundGrad;
+  ctx.beginPath();
+  ctx.ellipse(W/2, groundY, W*0.6, H*0.25, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  const cx = W / 2;
+  const baseY = groundY;
+
+  switch(stage) {
+    case 0: drawSeed(ctx, cx, baseY, W, progress); break;
+    case 1: drawSprout(ctx, cx, baseY, W, progress); break;
+    case 2: drawSeedling(ctx, cx, baseY, W, progress); break;
+    case 3: drawYoungPlant(ctx, cx, baseY, W, progress); break;
+    case 4: drawSmallSapling(ctx, cx, baseY, W, progress); break;
+    case 5: drawTallSapling(ctx, cx, baseY, W, progress); break;
+    case 6: drawSmallTree(ctx, cx, baseY, W, progress); break;
+    case 7: drawFullTree(ctx, cx, baseY, W, progress); break;
+  }
+
+  // Glow for final stage
+  if (stage === 7 && progress >= 1) {
+    const t = Date.now() / 1000;
+    const glow = (Math.sin(t * 2) + 1) / 2;
+    ctx.save();
+    ctx.globalAlpha = glow * 0.3;
+    ctx.fillStyle = '#FFEB3B';
+    ctx.beginPath();
+    ctx.arc(cx, baseY - 120, 80, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSeed(ctx, cx, baseY, W, p) {
+  const y = baseY - 10 * p;
+  ctx.fillStyle = '#8B4513';
+  ctx.beginPath();
+  ctx.ellipse(cx, y, 12 * p, 16 * p, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#A0522D';
+  ctx.beginPath();
+  ctx.ellipse(cx - 3 * p, y - 3 * p, 5 * p, 7 * p, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSprout(ctx, cx, baseY, W, p) {
+  drawSeed(ctx, cx, baseY, W, 1);
+  const h = 30 * p;
+  ctx.strokeStyle = '#4CAF50';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY - 10);
+  ctx.lineTo(cx, baseY - 10 - h);
+  ctx.stroke();
+  if (p > 0.5) {
+    const lp = (p - 0.5) * 2;
+    ctx.fillStyle = '#66BB6A';
+    ctx.beginPath();
+    ctx.ellipse(cx - 10 * lp, baseY - 25, 10 * lp, 6 * lp, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawSeedling(ctx, cx, baseY, W, p) {
+  const h = 55 * p;
+  ctx.strokeStyle = '#5D4037';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY);
+  ctx.lineTo(cx, baseY - h);
+  ctx.stroke();
+  // Two leaves
+  const lp = Math.min(1, p * 1.5);
+  ctx.fillStyle = '#4CAF50';
+  ctx.beginPath();
+  ctx.ellipse(cx - 18 * lp, baseY - 35, 16 * lp, 9 * lp, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx + 18 * lp, baseY - 45, 16 * lp, 9 * lp, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawYoungPlant(ctx, cx, baseY, W, p) {
+  const h = 80 * p;
+  ctx.strokeStyle = '#5D4037';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY);
+  ctx.lineTo(cx, baseY - h);
+  ctx.stroke();
+  // Multiple leaves
+  const leafData = [
+    { x: -22, y: -50, rx: 18, ry: 10, rot: -0.5 },
+    { x: 22, y: -60, rx: 18, ry: 10, rot: 0.5 },
+    { x: -20, y: -70, rx: 15, ry: 8, rot: -0.3 },
+    { x: 20, y: -75, rx: 15, ry: 8, rot: 0.3 },
+  ];
+  leafData.forEach((l, i) => {
+    const lp = Math.min(1, Math.max(0, (p - i * 0.1) * 2));
+    ctx.fillStyle = i % 2 === 0 ? '#4CAF50' : '#66BB6A';
+    ctx.beginPath();
+    ctx.ellipse(cx + l.x * lp, baseY + l.y, l.rx * lp, l.ry * lp, l.rot, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawSmallSapling(ctx, cx, baseY, W, p) {
+  const h = 100 * p;
+  // Trunk
+  ctx.fillStyle = '#8D6E63';
+  ctx.beginPath();
+  ctx.rect(cx - 5, baseY - h, 10, h);
+  ctx.fill();
+  // Small crown
+  const cr = 40 * p;
+  ctx.fillStyle = '#388E3C';
+  ctx.beginPath();
+  ctx.arc(cx, baseY - h, cr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4CAF50';
+  ctx.beginPath();
+  ctx.arc(cx - 15, baseY - h - 10, cr * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + 15, baseY - h - 10, cr * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawTallSapling(ctx, cx, baseY, W, p) {
+  const h = 130 * p;
+  // Trunk
+  ctx.fillStyle = '#795548';
+  ctx.beginPath();
+  ctx.rect(cx - 7, baseY - h, 14, h);
+  ctx.fill();
+  // Branches
+  if (p > 0.5) {
+    const bp = (p - 0.5) * 2;
+    ctx.strokeStyle = '#795548';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - h * 0.6);
+    ctx.lineTo(cx - 35 * bp, baseY - h * 0.7);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - h * 0.7);
+    ctx.lineTo(cx + 35 * bp, baseY - h * 0.8);
+    ctx.stroke();
+  }
+  // Crown
+  const cr = 50 * p;
+  ctx.fillStyle = '#2E7D32';
+  ctx.beginPath();
+  ctx.arc(cx, baseY - h, cr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#388E3C';
+  ctx.beginPath();
+  ctx.arc(cx - 20, baseY - h - 15, cr * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + 20, baseY - h - 15, cr * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4CAF50';
+  ctx.beginPath();
+  ctx.arc(cx, baseY - h - 25, cr * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSmallTree(ctx, cx, baseY, W, p) {
+  const h = 155 * p;
+  // Trunk
+  ctx.fillStyle = '#6D4C41';
+  ctx.beginPath();
+  ctx.rect(cx - 9, baseY - h, 18, h);
+  ctx.fill();
+  // Branches
+  ctx.strokeStyle = '#6D4C41';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.5); ctx.lineTo(cx - 50, baseY - h * 0.65); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.65); ctx.lineTo(cx + 50, baseY - h * 0.78); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.8); ctx.lineTo(cx - 35, baseY - h * 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.82); ctx.lineTo(cx + 35, baseY - h * 0.93); ctx.stroke();
+  // Leafy crown
+  const cr = 60 * p;
+  const crowns = [
+    { x: 0, y: 0, r: cr },
+    { x: -25, y: -10, r: cr * 0.8 },
+    { x: 25, y: -10, r: cr * 0.8 },
+    { x: -15, y: -25, r: cr * 0.7 },
+    { x: 15, y: -25, r: cr * 0.7 },
+    { x: 0, y: -35, r: cr * 0.65 },
+  ];
+  crowns.forEach((c, i) => {
+    ctx.fillStyle = i % 2 === 0 ? '#2E7D32' : '#388E3C';
+    ctx.beginPath();
+    ctx.arc(cx + c.x, baseY - h + c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawFullTree(ctx, cx, baseY, W, p) {
+  const h = 175 * p;
+  // Trunk
+  ctx.fillStyle = '#5D4037';
+  ctx.beginPath();
+  ctx.rect(cx - 11, baseY - h, 22, h);
+  ctx.fill();
+  // Bark texture
+  ctx.strokeStyle = '#4E342E';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 11 + i * 5, baseY);
+    ctx.lineTo(cx - 8 + i * 5, baseY - h * 0.5);
+    ctx.stroke();
+  }
+  // Branches
+  ctx.strokeStyle = '#5D4037';
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.45); ctx.lineTo(cx - 65, baseY - h * 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.58); ctx.lineTo(cx + 65, baseY - h * 0.72); ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.72); ctx.lineTo(cx - 45, baseY - h * 0.83); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, baseY - h * 0.75); ctx.lineTo(cx + 45, baseY - h * 0.87); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - 65, baseY - h * 0.6); ctx.lineTo(cx - 80, baseY - h * 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 65, baseY - h * 0.72); ctx.lineTo(cx + 80, baseY - h * 0.82); ctx.stroke();
+
+  // Leafy crown
+  const cr = 68 * p;
+  const crowns = [
+    { x: 0, y: 0, r: cr * 1.1, c: '#1B5E20' },
+    { x: -30, y: -12, r: cr * 0.9, c: '#2E7D32' },
+    { x: 30, y: -12, r: cr * 0.9, c: '#2E7D32' },
+    { x: -20, y: -30, r: cr * 0.8, c: '#388E3C' },
+    { x: 20, y: -30, r: cr * 0.8, c: '#388E3C' },
+    { x: 0, y: -45, r: cr * 0.75, c: '#4CAF50' },
+    { x: -10, y: -55, r: cr * 0.55, c: '#66BB6A' },
+    { x: 10, y: -55, r: cr * 0.55, c: '#66BB6A' },
+  ];
+  crowns.forEach(c => {
+    ctx.fillStyle = c.c;
+    ctx.beginPath();
+    ctx.arc(cx + c.x, baseY - h + c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Fruits (apples)
+  if (p >= 0.85) {
+    const fp = (p - 0.85) / 0.15;
+    const fruits = [
+      { x: -35, y: -20 }, { x: 35, y: -20 },
+      { x: -10, y: -10 }, { x: 10, y: -10 },
+      { x: -25, y: -38 }, { x: 25, y: -38 },
+      { x: 0, y: -30 }, { x: -5, y: 5 },
+    ];
+    fruits.forEach((f, i) => {
+      const fr = Math.min(1, fp * 1.5 - i * 0.05);
+      if (fr <= 0) return;
+      ctx.fillStyle = '#D32F2F';
+      ctx.beginPath();
+      ctx.arc(cx + f.x, baseY - h + f.y, 10 * fr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#EF5350';
+      ctx.beginPath();
+      ctx.arc(cx + f.x - 2, baseY - h + f.y - 2, 4 * fr, 0, Math.PI * 2);
+      ctx.fill();
+      // Stem
+      ctx.strokeStyle = '#5D4037';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + f.x, baseY - h + f.y - 10 * fr);
+      ctx.lineTo(cx + f.x + 2, baseY - h + f.y - 15 * fr);
+      ctx.stroke();
+    });
+  }
+}
+
+function animateTree() {
+  if (!document.getElementById('treeCanvas')) return;
+  drawTree(currentTreeStage, Math.min(treeAnimProgress, 1));
+  treeAnimFrame = requestAnimationFrame(animateTree);
+}
+
+function setTreeStage(stage) {
+  targetTreeStage = Math.min(stage, TREE_STAGES.length - 1);
+  if (targetTreeStage > currentTreeStage) {
+    currentTreeStage = targetTreeStage;
+    treeAnimProgress = 0;
+    let start = null;
+    const animate = (ts) => {
+      if (!start) start = ts;
+      treeAnimProgress = Math.min(1, (ts - start) / 800);
+      if (treeAnimProgress < 1) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
+  const stageName = TREE_STAGES[targetTreeStage].name;
+  document.getElementById('treeStageName').textContent = stageName;
+  const progress = TREE_STAGES[targetTreeStage].progress;
+  document.getElementById('treeProgressFill').style.width = progress + '%';
+  state.treeStage = targetTreeStage;
+  state.treeProgress = progress;
+
+  if (targetTreeStage === 7) {
+    setTimeout(() => {
+      launchConfetti();
+      playAchievement();
+    }, 500);
+  }
+}
+
+function updateTreeFromProgress() {
+  // Calculate based on total questions answered correctly
+  const mcqDone = state.mcqAnswers.length;
+  const tfDone = state.tfAnswers.length;
+  const matchDone = state.matchCorrectPairs;
+  const memDone = state.memCompleted ? 1 : 0;
+
+  const total = mcqDone + tfDone + matchDone * 2 + memDone * 3;
+  // Map to stages: 0-2 => 0, 3-5 => 1, 6-8 => 2, etc.
+  let stage = Math.min(7, Math.floor(total / 3));
+  if (state.memCompleted) stage = 7;
+  setTreeStage(stage);
+}
+
+// ==================== CONFETTI ====================
+let confettiParticles = [];
+let confettiRunning = false;
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  confettiParticles = [];
+  for (let i = 0; i < 150; i++) {
+    confettiParticles.push({
+      x: Math.random() * canvas.width,
+      y: -10,
+      vy: Math.random() * 3 + 2,
+      vx: (Math.random() - 0.5) * 3,
+      color: `hsl(${Math.random() * 360},90%,60%)`,
+      size: Math.random() * 8 + 4,
+      rot: Math.random() * Math.PI * 2,
+      rotV: (Math.random() - 0.5) * 0.2,
+    });
+  }
+  if (!confettiRunning) {
+    confettiRunning = true;
+    animateConfetti();
+  }
+}
+function animateConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  confettiParticles = confettiParticles.filter(p => p.y < canvas.height + 20);
+  confettiParticles.forEach(p => {
+    p.y += p.vy;
+    p.x += p.vx;
+    p.rot += p.rotV;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.5);
+    ctx.restore();
+  });
+  if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+  else {
+    confettiRunning = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+// ==================== REGISTRATION ====================
+function checkReg() {
+  const n = document.getElementById('regName').value.trim();
+  const t = document.getElementById('regTeacher').value.trim();
+  const s = document.getElementById('regSchool').value.trim();
+  document.getElementById('regName').className = n ? 'valid' : '';
+  document.getElementById('regTeacher').className = t ? 'valid' : '';
+  document.getElementById('regSchool').className = s ? 'valid' : '';
+  document.getElementById('btnStart').disabled = !(n && t && s);
+}
+
+function startGame() {
+  const n = document.getElementById('regName').value.trim();
+  const t = document.getElementById('regTeacher').value.trim();
+  const s = document.getElementById('regSchool').value.trim();
+  state.studentName = n;
+  state.teacherName = t;
+  state.schoolName = s;
+  localStorage.setItem('gw_name', n);
+  localStorage.setItem('gw_teacher', t);
+  localStorage.setItem('gw_school', s);
+  resetProgress();
+  showGameScreen();
+  startMCQ();
+}
+
+function loadSavedReg() {
+  const n = localStorage.getItem('gw_name') || '';
+  const t = localStorage.getItem('gw_teacher') || '';
+  const s = localStorage.getItem('gw_school') || '';
+  if (n) document.getElementById('regName').value = n;
+  if (t) document.getElementById('regTeacher').value = t;
+  if (s) document.getElementById('regSchool').value = s;
+  state.studentName = n; state.teacherName = t; state.schoolName = s;
+  checkReg();
+}
+
+function resetProgress() {
+  state.section = 'mcq';
+  state.mcqScore = 0;
+  state.tfScore = 0;
+  state.matchScore = 0;
+  state.matchIncorrect = 0;
+  state.memMoves = 0;
+  state.memPairs = 0;
+  state.notesOpened = 0;
+  state.treeStage = 0;
+  state.treeProgress = 0;
+  state.memCompleted = false;
+  state.mcqAnswers = [];
+  state.tfAnswers = [];
+  state.currentQ = 0;
+  state.matchAttempts = 0;
+  state.matchCorrectPairs = 0;
+  state.startTime = new Date();
+  currentTreeStage = 0;
+  treeAnimProgress = 1;
+  updateTopBar();
+}
+
+// ==================== NAVIGATION ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showGameScreen() {
+  showScreen('gameScreen');
+  document.getElementById('notesToggleBtn').style.display = 'block';
+  updateTopBar();
+  if (!treeAnimFrame) animateTree();
+}
+
+function returnToStart(msg = '') {
+  // Reset progress but keep registration
+  resetProgress();
+  document.getElementById('notesToggleBtn').style.display = 'none';
+  if (state.notesOpen) toggleNotes();
+  showScreen('regScreen');
+  if (msg) {
+    setTimeout(() => alert(msg), 100);
+  }
+}
+
+function resetToStart() {
+  returnToStart();
+}
+
+// ==================== TOP BAR ====================
+function updateTopBar() {
+  document.getElementById('topName').textContent = state.studentName;
+  document.getElementById('topTeacher').textContent = state.teacherName;
+  document.getElementById('topSchool').textContent = state.schoolName;
+  document.getElementById('topSection').textContent = getSectionLabel();
+  document.getElementById('topScore').textContent = calcScore() + '%';
+  document.getElementById('topGraded').textContent = getGradedCount() + '/16';
+  document.getElementById('topNotes').textContent = state.notesOpened;
+  document.getElementById('sideSection').textContent = getSectionLabel();
+  document.getElementById('sideScore').textContent = calcScore() + '%';
+  document.getElementById('sideGraded').textContent = getGradedCount() + '/16';
+  document.getElementById('sideNotes').textContent = state.notesOpened;
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('topDate').textContent = now.toLocaleDateString();
+  document.getElementById('topTime').textContent = now.toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function getSectionLabel() {
+  const labels = { mcq: 'MCQ', tf: 'True/False', matching: 'Matching', memory: 'Memory Game', results: 'Results', cert: 'Certificate' };
+  return labels[state.section] || state.section;
+}
+
+function calcScore() {
+  const total = 16; // 10 mcq + 5 tf + 1 matching (6 pairs = 6 pts)
+  const earned = state.mcqScore + state.tfScore + state.matchCorrectPairs;
+  return Math.round((earned / total) * 100);
+}
+
+function getGradedCount() {
+  return state.mcqAnswers.length + state.tfAnswers.length + state.matchCorrectPairs;
+}
+
+// ==================== NOTES PANEL ====================
+function toggleNotes() {
+  state.notesOpen = !state.notesOpen;
+  document.getElementById('notesPanel').classList.toggle('open', state.notesOpen);
+  if (state.notesOpen) {
+    state.notesOpened++;
+    updateTopBar();
+  }
+}
+
+function searchNotes(term) {
+  const content = document.getElementById('notesContent');
+  if (!term) {
+    content.querySelectorAll('mark').forEach(m => {
+      const parent = m.parentNode;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+    return;
+  }
+  // Simple highlight
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    if (!node.parentElement || node.parentElement.tagName === 'MARK') return;
+    const text = node.textContent;
+    const idx = text.toLowerCase().indexOf(term.toLowerCase());
+    if (idx >= 0) {
+      const span = document.createElement('span');
+      span.innerHTML = text.substring(0, idx) +
+        `<mark>${text.substring(idx, idx + term.length)}</mark>` +
+        text.substring(idx + term.length);
+      node.parentNode.replaceChild(span, node);
+    }
+  });
+}
+
+// ==================== MCQ SECTION ====================
+let currentMcqQuestions = [];
+function startMCQ() {
+  state.section = 'mcq';
+  state.currentQ = 0;
+  state.mcqScore = 0;
+  state.mcqAnswers = [];
+  // Shuffle questions and pick 10
+  currentMcqQuestions = shuffle([...ALL_MCQ]).slice(0, 10).map(q => ({
+    ...q,
+    shuffledOpts: shuffleWithIndices(q.opts, q.ans)
+  }));
+  updateTopBar();
+  showMCQQuestion();
+}
+
+function shuffleWithIndices(opts, correctIdx) {
+  const indexed = opts.map((o, i) => ({ text: o, isCorrect: i === correctIdx }));
+  const shuffled = shuffle(indexed);
+  return {
+    options: shuffled.map(o => o.text),
+    correctIdx: shuffled.findIndex(o => o.isCorrect)
+  };
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showMCQQuestion() {
+  if (state.currentQ >= 10) {
+    finishMCQ();
+    return;
+  }
+  const q = currentMcqQuestions[state.currentQ];
+  const qNum = state.currentQ + 1;
+  const progress = (qNum / 10) * 100;
+  const letters = ['A', 'B', 'C', 'D'];
+
+  const html = `
+    <div class="section-header">
+      <h2>📝 Multiple Choice Questions</h2>
+      <p>Answer at least 7 out of 10 correctly to continue</p>
+    </div>
+    <div class="question-card">
+      <div class="q-counter">Question ${qNum} of 10</div>
+      <div class="q-progress"><div class="q-progress-fill" style="width:${progress}%"></div></div>
+      <div class="question-text">💧 ${q.q}</div>
+      <div class="options-grid" id="optionsGrid">
+        ${q.shuffledOpts.options.map((opt, i) => `
+          <button class="option-btn" onclick="answerMCQ(${i})" id="opt${i}">
+            <span class="option-letter">${letters[i]}</span>
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback-box" id="feedbackBox"></div>
+      <button class="btn-next" id="btnNext" onclick="nextMCQ()">Next Question →</button>
+    </div>
+  `;
+  setContent(html);
+  updateTopBar();
+}
+
+function answerMCQ(chosen) {
+  const q = currentMcqQuestions[state.currentQ];
+  const correct = q.shuffledOpts.correctIdx;
+  const isCorrect = chosen === correct;
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  const opts = document.querySelectorAll('.option-btn');
+  opts[correct].classList.add('correct');
+  if (!isCorrect) {
+    opts[chosen].classList.add('incorrect');
+    playIncorrect();
+  } else {
+    playCorrect();
+    state.mcqScore++;
+  }
+
+  state.mcqAnswers.push(isCorrect);
+  updateTreeFromProgress();
+  updateTopBar();
+
+  const fb = document.getElementById('feedbackBox');
+  fb.style.display = 'block';
+  if (isCorrect) {
+    fb.className = 'feedback-box correct';
+    fb.textContent = '✅ Correct! Great job!';
+  } else {
+    fb.className = 'feedback-box incorrect';
+    fb.textContent = `❌ Not quite. The correct answer is: "${q.shuffledOpts.options[correct]}"`;
+  }
+
+  document.getElementById('btnNext').style.display = 'block';
+}
+
+function nextMCQ() {
+  state.currentQ++;
+  showMCQQuestion();
+}
+
+function finishMCQ() {
+  if (state.mcqScore < 7) {
+    playSectionComplete();
+    setContent(`
+      <div class="fail-screen">
+        <div class="fail-icon">😔</div>
+        <div class="fail-title">Keep Trying!</div>
+        <div class="fail-msg">
+          You scored <strong>${state.mcqScore}/10</strong> on the MCQ section.<br>
+          You need at least <strong>7/10</strong> to continue.<br><br>
+          Review your study notes and try again! You've got this! 💪
+        </div>
+        <button class="btn-action btn-primary" onclick="returnToStart('You scored ${state.mcqScore}/10. You need 7/10 to pass. Review your notes and try again!')">🔄 Return to Start</button>
+      </div>
+    `);
+    setTimeout(() => returnToStart(), 3000);
+  } else {
+    playSectionComplete();
+    setContent(`
+      <div class="section-complete">
+        <div class="complete-icon">🎉</div>
+        <div class="complete-title">MCQ Section Complete!</div>
+        <div class="complete-msg">You scored <strong>${state.mcqScore}/10</strong> — Excellent! Moving to True/False...</div>
+      </div>
+    `);
+    setTimeout(startTF, 2500);
+  }
+}
+
+// ==================== TRUE/FALSE SECTION ====================
+let currentTfQuestions = [];
+function startTF() {
+  state.section = 'tf';
+  state.currentQ = 0;
+  state.tfScore = 0;
+  state.tfAnswers = [];
+  currentTfQuestions = shuffle([...ALL_TF]).slice(0, 5);
+  updateTopBar();
+  showTFQuestion();
+}
+
+function showTFQuestion() {
+  if (state.currentQ >= 5) {
+    finishTF();
+    return;
+  }
+  const q = currentTfQuestions[state.currentQ];
+  const qNum = state.currentQ + 1;
+  const progress = (qNum / 5) * 100;
+
+  const html = `
+    <div class="section-header">
+      <h2>✅ True or False</h2>
+      <p>Answer at least 3 out of 5 correctly to continue</p>
+    </div>
+    <div class="question-card">
+      <div class="q-counter">Question ${qNum} of 5</div>
+      <div class="q-progress"><div class="q-progress-fill" style="width:${progress}%"></div></div>
+      <div class="question-text">💧 ${q.q}</div>
+      <div class="tf-grid">
+        <button class="tf-btn true-btn" onclick="answerTF(true)" id="btnTrue">✅ TRUE</button>
+        <button class="tf-btn false-btn" onclick="answerTF(false)" id="btnFalse">❌ FALSE</button>
+      </div>
+      <div class="feedback-box" id="feedbackBox"></div>
+      <button class="btn-next" id="btnNext" onclick="nextTF()">Next Question →</button>
+    </div>
+  `;
+  setContent(html);
+  updateTopBar();
+}
+
+function answerTF(chosen) {
+  const q = currentTfQuestions[state.currentQ];
+  const isCorrect = chosen === q.ans;
+  document.getElementById('btnTrue').disabled = true;
+  document.getElementById('btnFalse').disabled = true;
+
+  if (isCorrect) {
+    playCorrect();
+    state.tfScore++;
+    document.getElementById(chosen ? 'btnTrue' : 'btnFalse').classList.add('correct');
+  } else {
+    playIncorrect();
+    document.getElementById(chosen ? 'btnTrue' : 'btnFalse').classList.add('incorrect');
+    document.getElementById(q.ans ? 'btnTrue' : 'btnFalse').classList.add('correct');
+  }
+
+  state.tfAnswers.push(isCorrect);
+  updateTreeFromProgress();
+  updateTopBar();
+
+  const fb = document.getElementById('feedbackBox');
+  fb.style.display = 'block';
+  if (isCorrect) {
+    fb.className = 'feedback-box correct';
+    fb.textContent = '✅ Correct! Well done!';
+  } else {
+    fb.className = 'feedback-box incorrect';
+    fb.textContent = `❌ The correct answer is: ${q.ans ? 'TRUE' : 'FALSE'}`;
+  }
+  document.getElementById('btnNext').style.display = 'block';
+}
+
+function nextTF() {
+  state.currentQ++;
+  showTFQuestion();
+}
+
+function finishTF() {
+  if (state.tfScore < 3) {
+    playSectionComplete();
+    setContent(`
+      <div class="fail-screen">
+        <div class="fail-icon">😔</div>
+        <div class="fail-title">Keep Trying!</div>
+        <div class="fail-msg">
+          You scored <strong>${state.tfScore}/5</strong> on True/False.<br>
+          You need at least <strong>3/5</strong> to continue.<br><br>
+          Review your notes and try again!
+        </div>
+      </div>
+    `);
+    setTimeout(() => returnToStart(), 3000);
+  } else {
+    playSectionComplete();
+    setContent(`
+      <div class="section-complete">
+        <div class="complete-icon">🌟</div>
+        <div class="complete-title">True/False Complete!</div>
+        <div class="complete-msg">You scored <strong>${state.tfScore}/5</strong> — Fantastic! Moving to Matching...</div>
+      </div>
+    `);
+    setTimeout(startMatching, 2500);
+  }
+}
+
+// ==================== MATCHING SECTION ====================
+let matchSelected = null; // { side: 'left'|'right', index: int }
+let matchPairs = [];
+let matchConnections = [];
+let matchCorrect = [];
+
+function startMatching() {
+  state.section = 'matching';
+  state.matchAttempts = 0;
+  state.matchCorrectPairs = 0;
+  matchSelected = null;
+  matchConnections = [];
+  matchCorrect = new Array(MATCHING_PAIRS.length).fill(false);
+  matchPairs = shuffle([...MATCHING_PAIRS]);
+  const shuffledDefs = shuffle(matchPairs.map(p => p.def));
+  updateTopBar();
+  renderMatching(matchPairs, shuffledDefs);
+}
+
+function renderMatching(pairs, defs) {
+  const html = `
+    <div class="section-header">
+      <h2>🔗 Matching Activity</h2>
+      <p>Match each term with its correct definition. Max 8 incorrect attempts.</p>
+    </div>
+    <div class="match-attempts">Incorrect Attempts: <span id="matchAttempts">${state.matchAttempts}</span>/8</div>
+    <div style="position:relative;max-width:700px;width:100%;">
+      <div class="matching-container" id="matchContainer">
+        <div class="matching-col" id="leftCol">
+          ${pairs.map((p, i) => `
+            <div class="match-item" id="left${i}" onclick="selectMatch('left',${i})" data-term="${p.term}">${p.term}</div>
+          `).join('')}
+        </div>
+        <svg id="matchSvg"></svg>
+        <div class="matching-col" id="rightCol">
+          ${defs.map((d, i) => `
+            <div class="match-item" id="right${i}" onclick="selectMatch('right',${i})" data-def="${d}">${d}</div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;text-align:center;color:#666;font-size:14px;">
+      Pairs matched: <strong id="pairsMatched">${state.matchCorrectPairs}</strong>/${pairs.length}
+    </div>
+  `;
+  setContent(html);
+  // Store shuffled defs for matching logic
+  window._matchDefs = defs;
+  window._matchPairs = pairs;
+  redrawMatchLines();
+}
+
+function selectMatch(side, index) {
+  const el = document.getElementById((side === 'left' ? 'left' : 'right') + index);
+  if (el.classList.contains('matched')) return;
+
+  if (!matchSelected) {
+    // First selection
+    if (matchSelected && matchSelected.side === side) {
+      // Deselect previous on same side
+      document.getElementById((matchSelected.side === 'left' ? 'left' : 'right') + matchSelected.index).classList.remove('selected');
+    }
+    matchSelected = { side, index };
+    el.classList.add('selected');
+  } else {
+    if (matchSelected.side === side) {
+      // Same side - change selection
+      document.getElementById((matchSelected.side === 'left' ? 'left' : 'right') + matchSelected.index).classList.remove('selected');
+      matchSelected = { side, index };
+      el.classList.add('selected');
+      return;
+    }
+    // Different side - check match
+    const leftIdx = side === 'right' ? matchSelected.index : index;
+    const rightIdx = side === 'right' ? index : matchSelected.index;
+    const leftEl = document.getElementById('left' + leftIdx);
+    const rightEl = document.getElementById('right' + rightIdx);
+
+    const term = window._matchPairs[leftIdx].term;
+    const def = window._matchDefs[rightIdx];
+    const expectedDef = window._matchPairs.find(p => p.term === term)?.def;
+
+    if (def === expectedDef) {
+      // Correct match
+      playCorrect();
+      leftEl.classList.remove('selected');
+      leftEl.classList.add('matched');
+      rightEl.classList.add('matched');
+      matchConnections.push({ leftIdx, rightIdx, correct: true });
+      state.matchCorrectPairs++;
+      document.getElementById('pairsMatched').textContent = state.matchCorrectPairs;
+      updateTreeFromProgress();
+      updateTopBar();
+      redrawMatchLines();
+      matchSelected = null;
+
+      if (state.matchCorrectPairs === window._matchPairs.length) {
+        setTimeout(finishMatching, 800);
+      }
+    } else {
+      // Incorrect match
+      playIncorrect();
+      state.matchAttempts++;
+      document.getElementById('matchAttempts').textContent = state.matchAttempts;
+      leftEl.classList.add('wrong');
+      rightEl.classList.add('wrong');
+      setTimeout(() => {
+        leftEl.classList.remove('wrong', 'selected');
+        rightEl.classList.remove('wrong', 'selected');
+      }, 700);
+      matchSelected = null;
+
+      if (state.matchAttempts >= 8) {
+        setTimeout(() => {
+          setContent(`
+            <div class="fail-screen">
+              <div class="fail-icon">😟</div>
+              <div class="fail-title">Too Many Attempts</div>
+              <div class="fail-msg">You made 8 incorrect attempts in the Matching activity.<br>Review your notes and try again!</div>
+            </div>
+          `);
+          setTimeout(() => returnToStart(), 3000);
+        }, 500);
+        return;
+      }
+    }
+  }
+}
+
+function redrawMatchLines() {
+  const svg = document.getElementById('matchSvg');
+  if (!svg) return;
+  const container = document.getElementById('matchContainer');
+  if (!container) return;
+  const cRect = container.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${cRect.width} ${cRect.height}`);
+  svg.innerHTML = '';
+
+  matchConnections.filter(c => c.correct).forEach(c => {
+    const lEl = document.getElementById('left' + c.leftIdx);
+    const rEl = document.getElementById('right' + c.rightIdx);
+    if (!lEl || !rEl) return;
+    const lRect = lEl.getBoundingClientRect();
+    const rRect = rEl.getBoundingClientRect();
+    const x1 = lRect.right - cRect.left;
+    const y1 = lRect.top + lRect.height / 2 - cRect.top;
+    const x2 = rRect.left - cRect.left;
+    const y2 = rRect.top + rRect.height / 2 - cRect.top;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const mx = (x1 + x2) / 2;
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('stroke', '#4CAF50');
+    path.setAttribute('stroke-width', '3');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-dasharray', '0');
+    svg.appendChild(path);
+  });
+}
+
+function finishMatching() {
+  state.matchScore = state.matchCorrectPairs;
+  playSectionComplete();
+  updateTopBar();
+
+  const total = 16;
+  const earned = state.mcqScore + state.tfScore + state.matchCorrectPairs;
+  const pct = Math.round((earned / total) * 100);
+
+  if (pct < 75) {
+    setContent(`
+      <div class="fail-screen">
+        <div class="fail-icon">💪</div>
+        <div class="fail-title">Almost There!</div>
+        <div class="fail-msg">
+          Your score is <strong>${pct}%</strong>. You need <strong>75%</strong> to unlock the Memory Game.<br>
+          MCQ: ${state.mcqScore}/10 | True/False: ${state.tfScore}/5 | Matching: ${state.matchCorrectPairs}/6<br><br>
+          Keep studying and try again!
+        </div>
+      </div>
+    `);
+    setTimeout(() => returnToStart(), 4000);
+  } else {
+    setTreeStage(7);
+    launchConfetti();
+    setContent(`
+      <div class="section-complete">
+        <div class="complete-icon">🏆</div>
+        <div class="complete-title">Matching Complete! Score: ${pct}%</div>
+        <div class="complete-msg">
+          Excellent work! You've unlocked the Memory Game!<br>
+          MCQ: ${state.mcqScore}/10 | True/False: ${state.tfScore}/5 | Matching: ${state.matchCorrectPairs}/6
+        </div>
+        <button class="btn-action btn-success" onclick="startMemory()">🧠 Play Memory Game →</button>
+      </div>
+    `);
+  }
+}
+
+// ==================== MEMORY GAME ====================
+let memoryCards = [];
+let flippedCards = [];
+let memoryLocked = false;
+let memTimer = null;
+let memSeconds = 0;
+let memMatchedPairs = 0;
+
+function startMemory() {
+  state.section = 'memory';
+  state.memMoves = 0;
+  memMatchedPairs = 0;
+  flippedCards = [];
+  memoryLocked = false;
+  memSeconds = 0;
+  clearInterval(memTimer);
+  memTimer = setInterval(() => {
+    memSeconds++;
+    const el = document.getElementById('memTime');
+    if (el) el.textContent = formatTime(memSeconds);
+  }, 1000);
+
+  // Build 16 cards from 8 pairs
+  const cards = [];
+  MEMORY_PAIRS.forEach((p, i) => {
+    cards.push({ id: i * 2, pairId: i, text: p.a, matched: false });
+    cards.push({ id: i * 2 + 1, pairId: i, text: p.b, matched: false });
+  });
+  memoryCards = shuffle(cards);
+  updateTopBar();
+  renderMemory();
+}
+
+function formatTime(s) {
+  return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;
+}
+
+function renderMemory() {
+  const html = `
+    <div class="memory-info">
+      ⚠️ This activity is NOT graded, but you must complete it to receive your certificate!<br>
+      <small>Make more than 90 moves = restart required</small>
+    </div>
+    <div class="memory-stats">
+      <div class="mem-stat"><div class="mem-stat-val" id="memMoves">0</div><div class="mem-stat-label">Moves</div></div>
+      <div class="mem-stat"><div class="mem-stat-val" id="memPairs">0</div><div class="mem-stat-label">Pairs Found</div></div>
+      <div class="mem-stat"><div class="mem-stat-val" id="memTime">0:00</div><div class="mem-stat-label">Time</div></div>
+    </div>
+    <div class="memory-grid" id="memoryGrid">
+      ${memoryCards.map((c, i) => `
+        <div class="mem-card" id="memCard${i}" onclick="flipCard(${i})">
+          <div class="card-face card-back">💧</div>
+          <div class="card-face card-front">${c.text}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  setContent(html);
+}
+
+function flipCard(index) {
+  if (memoryLocked) return;
+  const card = memoryCards[index];
+  const el = document.getElementById('memCard' + index);
+  if (!el || card.matched || el.classList.contains('flipped')) return;
+
+  playMemFlip();
+  el.classList.add('flipped');
+  flippedCards.push({ index, card, el });
+
+  if (flippedCards.length === 2) {
+    memoryLocked = true;
+    state.memMoves++;
+    document.getElementById('memMoves').textContent = state.memMoves;
+
+    if (state.memMoves > 90) {
+      clearInterval(memTimer);
+      setTimeout(() => {
+        setContent(`
+          <div class="fail-screen">
+            <div class="fail-icon">⏰</div>
+            <div class="fail-title">Too Many Moves!</div>
+            <div class="fail-msg">You made more than 90 moves in the Memory Game.<br>Take a breath and try again!</div>
+          </div>
+        `);
+        setTimeout(() => returnToStart(), 3000);
+      }, 600);
+      return;
+    }
+
+    const [f1, f2] = flippedCards;
+    if (f1.card.pairId === f2.card.pairId) {
+      // Match!
+      playMemMatch();
+      f1.card.matched = f2.card.matched = true;
+      f1.el.classList.add('matched');
+      f2.el.classList.add('matched');
+      memMatchedPairs++;
+      document.getElementById('memPairs').textContent = memMatchedPairs;
+      flippedCards = [];
+      memoryLocked = false;
+      updateTreeFromProgress();
+
+      if (memMatchedPairs === 8) {
+        clearInterval(memTimer);
+        state.memCompleted = true;
+        setTreeStage(7);
+        launchConfetti();
+        playAchievement();
+        setTimeout(showResults, 1500);
+      }
+    } else {
+      // No match
+      setTimeout(() => {
+        f1.el.classList.remove('flipped');
+        f2.el.classList.remove('flipped');
+        flippedCards = [];
+        memoryLocked = false;
+      }, 900);
+    }
+  }
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  state.section = 'results';
+  clearInterval(memTimer);
+  const total = 16;
+  const earned = state.mcqScore + state.tfScore + state.matchCorrectPairs;
+  const pct = Math.round((earned / total) * 100);
+  const now = new Date();
+  state.completionDate = now.toLocaleDateString();
+  state.completionTime = now.toLocaleTimeString();
+
+  let rating = '';
+  let ratingClass = '';
+  if (pct >= 90) { rating = '🥇 Outstanding'; ratingClass = 'rating-gold'; }
+  else if (pct >= 75) { rating = '🥈 Excellent'; ratingClass = 'rating-silver'; }
+  else { rating = '🥉 Good Effort'; ratingClass = 'rating-bronze'; }
+
+  const scoreColor = pct >= 75 ? 'linear-gradient(135deg, #4CAF50, #2E7D32)' :
+                     pct >= 50 ? 'linear-gradient(135deg, #FF9800, #E65100)' :
+                     'linear-gradient(135deg, #F44336, #B71C1C)';
+
+  showScreen('resultsScreen');
+  document.getElementById('resultsContent').innerHTML = `
+    <div style="text-align:center">
+      <div style="font-size:48px;margin-bottom:10px;">🎓</div>
+      <div class="rating-badge ${ratingClass}">${rating}</div>
+    </div>
+    <div class="score-circle" style="background:${scoreColor}">
+      ${pct}%<small>Final Score</small>
+    </div>
+    <div class="results-grid">
+      <div class="result-item"><span class="label">👤 Student</span><span class="value">${state.studentName}</span></div>
+      <div class="result-item"><span class="label">👨‍🏫 Teacher</span><span class="value">${state.teacherName}</span></div>
+      <div class="result-item"><span class="label">🏫 School</span><span class="value">${state.schoolName}</span></div>
+      <div class="result-item"><span class="label">📅 Date</span><span class="value">${state.completionDate}</span></div>
+      <div class="result-item"><span class="label">⏰ Time</span><span class="value">${state.completionTime}</span></div>
+      <div class="result-item"><span class="label">📝 MCQ Score</span><span class="value">${state.mcqScore}/10</span></div>
+      <div class="result-item"><span class="label">✅ True/False</span><span class="value">${state.tfScore}/5</span></div>
+      <div class="result-item"><span class="label">🔗 Matching</span><span class="value">${state.matchCorrectPairs}/6</span></div>
+      <div class="result-item"><span class="label">🧠 Memory Game</span><span class="value">${state.memCompleted ? '✅ Completed' : '❌ Not Completed'}</span></div>
+      <div class="result-item"><span class="label">🌳 Tree Stage</span><span class="value">${TREE_STAGES[Math.min(state.treeStage, 7)].name}</span></div>
+      <div class="result-item"><span class="label">📖 Notes Referenced</span><span class="value">${state.notesOpened} times</span></div>
+      <div class="result-item"><span class="label">✔️ Correct</span><span class="value">${earned}</span></div>
+      <div class="result-item"><span class="label">❌ Incorrect</span><span class="value">${total - earned}</span></div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:#999;margin-bottom:16px;">
+      ⭐ Score based on MCQ + True/False + Matching only (not Memory Game)
+    </div>
+    <div style="text-align:center">
+      ${pct >= 75 && state.memCompleted ?
+        `<button class="btn-action btn-success" onclick="showCertificate()">🏆 Get Your Certificate!</button>` :
+        `<div style="color:#F44336;font-weight:bold;margin-bottom:12px;">Certificate requires 75%+ and completed Memory Game</div>`
+      }
+      <button class="btn-action btn-primary" onclick="resetToStart()">🔄 Play Again</button>
+    </div>
+  `;
+
+  if (pct >= 75 && state.memCompleted) {
+    playCertificate();
+    launchConfetti();
+  }
+}
+
+// ==================== CERTIFICATE ====================
+function showCertificate() {
+  const total = 16;
+  const earned = state.mcqScore + state.tfScore + state.matchCorrectPairs;
+  const pct = Math.round((earned / total) * 100);
+
+  showScreen('certScreen');
+  document.getElementById('certName').textContent = state.studentName;
+  document.getElementById('certScore').textContent = pct + '%';
+  document.getElementById('certDate').textContent = state.completionDate;
+  document.getElementById('certSchoolVal').textContent = state.schoolName;
+  document.getElementById('certTeacher').textContent = state.teacherName;
+
+  playCertificate();
+  launchConfetti();
+}
+
+function downloadCert() {
+  window.print();
+}
+
+// ==================== UTILS ====================
+function setContent(html) {
+  document.getElementById('sectionWrapper').innerHTML = html;
+}
+
+// ==================== INIT ====================
+window.onload = function() {
+  loadSavedReg();
+  // Start tree animation loop
+  animateTree();
+};
+
+// Handle window resize for confetti
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
